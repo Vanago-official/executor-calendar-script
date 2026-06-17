@@ -1,0 +1,11 @@
+[Bb]in/
+[Oo]bj/
+out/
+publish/
+publish_single/
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.sln.docstates
+.DS_Store

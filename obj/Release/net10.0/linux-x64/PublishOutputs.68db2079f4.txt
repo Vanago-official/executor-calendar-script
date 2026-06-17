@@ -1,2 +1,0 @@
-/home/Vanago/scripts/NextEvent/bin/Release/net10.0/linux-x64/publish/NextEvent.pdb
-/home/Vanago/scripts/NextEvent/bin/Release/net10.0/linux-x64/publish/NextEvent

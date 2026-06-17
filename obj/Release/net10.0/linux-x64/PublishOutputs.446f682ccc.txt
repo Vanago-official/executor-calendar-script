@@ -1,0 +1,12 @@
+/home/Vanago/scripts/NextEvent/publish/NextEvent
+/home/Vanago/scripts/NextEvent/publish/NextEvent.dll
+/home/Vanago/scripts/NextEvent/publish/NextEvent.deps.json
+/home/Vanago/scripts/NextEvent/publish/NextEvent.runtimeconfig.json
+/home/Vanago/scripts/NextEvent/publish/NextEvent.pdb
+/home/Vanago/scripts/NextEvent/publish/Google.Apis.dll
+/home/Vanago/scripts/NextEvent/publish/Google.Apis.Auth.dll
+/home/Vanago/scripts/NextEvent/publish/Google.Apis.Calendar.v3.dll
+/home/Vanago/scripts/NextEvent/publish/Google.Apis.Core.dll
+/home/Vanago/scripts/NextEvent/publish/Newtonsoft.Json.dll
+/home/Vanago/scripts/NextEvent/publish/System.CodeDom.dll
+/home/Vanago/scripts/NextEvent/publish/System.Management.dll

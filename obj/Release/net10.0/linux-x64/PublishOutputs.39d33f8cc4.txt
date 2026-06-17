@@ -1,0 +1,2 @@
+/home/Vanago/scripts/NextEvent/publish_single/NextEvent.pdb
+/home/Vanago/scripts/NextEvent/publish_single/NextEvent

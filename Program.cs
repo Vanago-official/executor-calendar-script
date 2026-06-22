@@ -82,6 +82,15 @@ namespace NextEvent
                         RenameAccount(tokensDir, args[1], args[2]);
                         return;
 
+                    case "--reload-account":
+                        if (args.Length < 2)
+                        {
+                            Console.WriteLine("Error: Please provide account name to reload.");
+                            return;
+                        }
+                        await ReloadAccount(credPath, tokensDir, args[1]);
+                        return;
+
                     case "--reauth-account":
                         if (args.Length < 2)
                         {
@@ -119,6 +128,7 @@ namespace NextEvent
             Console.WriteLine("  -d, --delete-account <name>   Remove an account");
             Console.WriteLine("  -r, --rename-account <old> <new> Rename a connected account");
             Console.WriteLine("  --reauth-account <name>       Refresh authorization for an account");
+            Console.WriteLine("  --reload-account <name>       Force refresh token for an account");
             Console.WriteLine("  -h, --help                    Show this help message");
             Console.WriteLine();
             Console.WriteLine("If no command is provided, it shows the next upcoming event.");
@@ -219,6 +229,35 @@ namespace NextEvent
                 Directory.Delete(accountPath, true);
             }
             await AddAccount(credPath, tokensDir, accountName);
+        }
+
+        static async Task ReloadAccount(string credPath, string tokensDir, string accountName)
+        {
+            var accountPath = Path.Combine(tokensDir, accountName);
+            if (!Directory.Exists(accountPath))
+            {
+                Console.WriteLine($"Error: Account '{accountName}' not found.");
+                return;
+            }
+
+            try
+            {
+                Console.WriteLine($"Reloading account: {accountName}...");
+                var credential = await AuthorizeAsync(credPath, accountPath);
+                var success = await credential.RefreshTokenAsync(CancellationToken.None);
+                if (success)
+                {
+                    Console.WriteLine("Account reloaded successfully.");
+                }
+                else
+                {
+                    Console.WriteLine("Failed to reload account. It may require re-authorization using --reauth-account.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reloading account: {ex.Message}");
+            }
         }
 
         static async Task ShowNextEvent(string credPath, string tokensDir, string configPath)

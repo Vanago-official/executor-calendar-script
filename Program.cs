@@ -298,8 +298,10 @@ namespace NextEvent
             }
 
             var allEvents = new List<(Event Event, DateTime Start, DateTime End)>();
+            // Today + tomorrow, incl. finished and all-day events: for the waybar tooltip
+            var agenda = new List<(Event Event, DateTime Start, DateTime End, bool AllDay)>();
             DateTime now = DateTime.Now;
-            DateTime timeMin = now;
+            DateTime timeMin = now.Date;
             DateTime timeMax = now.AddDays(7);
 
             foreach (var tokenFolder in tokenFolders)
@@ -338,7 +340,7 @@ namespace NextEvent
                         request.TimeMaxDateTimeOffset = timeMax;
                         request.ShowDeleted = false;
                         request.SingleEvents = true;
-                        request.MaxResults = 10;
+                        request.MaxResults = 50;
                         request.OrderBy = EventsResource.ListRequest.OrderByEnum.StartTime;
 
                         try
@@ -352,7 +354,10 @@ namespace NextEvent
                                 DateTime? end = ev.End.DateTimeDateTimeOffset?.DateTime ?? (ev.End.Date != null ? DateTime.Parse(ev.End.Date) : null);
 
                                 if (start == null || end == null) continue;
-                                if (ev.Start.DateTimeDateTimeOffset == null) continue;
+                                bool allDay = ev.Start.DateTimeDateTimeOffset == null;
+                                if (start.Value < now.Date.AddDays(2) && end.Value > now.Date)
+                                    agenda.Add((ev, start.Value, end.Value, allDay));
+                                if (allDay) continue;
 
                                 if (end.Value > now)
                                 {
@@ -369,7 +374,8 @@ namespace NextEvent
             if (allEvents.Count == 0)
             {
                 if (waybar)
-                    Console.WriteLine(JsonSerializer.Serialize(new { text = "", tooltip = "No scheduled events" }));
+                    Console.WriteLine(JsonSerializer.Serialize(new { text = "", tooltip = agenda.Count > 0 ? BuildAgenda(agenda, now) : "No scheduled events" },
+                        new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
                 else
                     Console.WriteLine("No scheduled events");
                 return;
@@ -434,8 +440,33 @@ namespace NextEvent
             else if (diffDays == 0) when = $"{more}{nextEvt.Start:HH:mm}";
             else if (diffDays == 1) when = $"{more}Tomorrow";
             else when = $"{more}in {diffDays} days";
-            Console.WriteLine(JsonSerializer.Serialize(new { text = when, tooltip = full },
+            string tooltip = agenda.Count > 0 ? BuildAgenda(agenda, now) : full;
+            Console.WriteLine(JsonSerializer.Serialize(new { text = when, tooltip },
                 new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        }
+
+        // Tooltip: every event of today and tomorrow, grouped by day
+        static string BuildAgenda(List<(Event Event, DateTime Start, DateTime End, bool AllDay)> agenda, DateTime now)
+        {
+            var lines = new List<string>();
+            var days = new[] { (now.Date, "Today"), (now.Date.AddDays(1), "Tomorrow") };
+            foreach (var (day, title) in days)
+            {
+                var items = agenda
+                    .Where(e => e.Start < day.AddDays(1) && e.End > day)
+                    .GroupBy(e => e.Event.Id).Select(g => g.First())
+                    .OrderBy(e => e.AllDay ? 0 : 1).ThenBy(e => e.Start).ToList();
+                if (lines.Count > 0) lines.Add("");
+                lines.Add($"{title} · {day:dd.MM}");
+                if (items.Count == 0) { lines.Add("   nothing"); continue; }
+                foreach (var e in items)
+                {
+                    string mark = e.AllDay ? " " : e.End <= now ? "✓" : e.Start <= now ? "●" : " ";
+                    string time = e.AllDay ? "all day      " : $"{e.Start:HH:mm}–{e.End:HH:mm}";
+                    lines.Add($"{mark}  {time}  {e.Event.Summary}");
+                }
+            }
+            return string.Join("\n", lines);
         }
 
         static async Task<UserCredential> AuthorizeAsync(string credPath, string tokenPath)

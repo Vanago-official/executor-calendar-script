@@ -100,6 +100,10 @@ namespace NextEvent
                         await ReauthAccount(credPath, tokensDir, args[1]);
                         return;
 
+                    case "--waybar":
+                        await ShowNextEvent(credPath, tokensDir, configPath, waybar: true);
+                        return;
+
                     default:
                         if (cmd.StartsWith("-"))
                         {
@@ -260,7 +264,7 @@ namespace NextEvent
             }
         }
 
-        static async Task ShowNextEvent(string credPath, string tokensDir, string configPath)
+        static async Task ShowNextEvent(string credPath, string tokensDir, string configPath, bool waybar = false)
         {
             var tokenFolders = Directory.GetDirectories(tokensDir);
 
@@ -364,7 +368,10 @@ namespace NextEvent
 
             if (allEvents.Count == 0)
             {
-                Console.WriteLine("No scheduled events");
+                if (waybar)
+                    Console.WriteLine(JsonSerializer.Serialize(new { text = "", tooltip = "No scheduled events" }));
+                else
+                    Console.WriteLine("No scheduled events");
                 return;
             }
 
@@ -413,7 +420,22 @@ namespace NextEvent
             }
 
             string timeStr = $"{nextEvt.Start:HH:mm} - {nextEvt.End:HH:mm}";
-            Console.WriteLine($"{dayStr} | {timeStr} | {nextEvt.Event.Summary}");
+            string full = $"{dayStr} | {timeStr} | {nextEvt.Event.Summary}";
+            if (!waybar)
+            {
+                Console.WriteLine(full);
+                return;
+            }
+
+            // Waybar: only when, the full line goes to the tooltip
+            string when;
+            string more = otherCount > 0 ? $"+{otherCount} " : "";
+            if (nextEvt.Start <= now && now <= nextEvt.End) when = otherCount > 0 ? $"+{otherCount} Now" : "● Now";
+            else if (diffDays == 0) when = $"{more}{nextEvt.Start:HH:mm}";
+            else if (diffDays == 1) when = $"{more}Tomorrow";
+            else when = $"{more}in {diffDays} days";
+            Console.WriteLine(JsonSerializer.Serialize(new { text = when, tooltip = full },
+                new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         }
 
         static async Task<UserCredential> AuthorizeAsync(string credPath, string tokenPath)
